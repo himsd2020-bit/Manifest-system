@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سستم المنفستوهات المربوط - زهرة أسوان</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{margin:0;background:#f1f3f6;padding-bottom:80px}
+.header{background:#1a3a2f;color:#fff;padding:12px 10px;text-align:center;position:sticky;top:0;z-index:10}
+.header h2{margin:0;font-size:17px}.header p{margin:6px 0 0;font-size:12px;line-height:1.6}
+.sync{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:800;display:inline-block;margin-top:6px}
+.sync-on{background:#dcfce7;color:#166534}.sync-off{background:#fee2e2;color:#991b1b}
+.card{background:#fff;margin:10px;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+label{font-size:13px;font-weight:700;display:block;margin-top:10px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin-top:5px;font-size:14px}
+.btn{width:100%;padding:12px;border:none;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}
+.btn-blue{background:#0b3d91;color:#fff}.btn-green{background:#0a9d5c;color:#fff}.btn-orange{background:#ff7a00;color:#fff}.btn-red{background:#e11d48;color:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.badge{display:inline-block;background:#eef2ff;color:#0b3d91;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.badge-green{background:#dcfce7;color:#166534}.badge-red2{background:#fee2e2;color:#991b1b}.badge-gold{background:#fef3c7;color:#92400e}
+.item{border:1px solid #eee;border-radius:10px;padding:10px;margin-top:10px}
+.item b{font-size:15px}.item small{color:#666;display:block;margin-top:3px}
+.actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.actions button{flex:1;min-width:70px;padding:8px;border-radius:8px;border:1px solid #ddd;background:#fff;font-weight:700;font-size:13px}
+.hidden{display:none}
+.footer{background:#1a3a2f;color:#fff;text-align:center;padding:14px 10px;font-size:13px;line-height:1.7;margin:10px;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ddd;padding:7px;text-align:center}
+</style>
+</head>
+<body>
+<div class="header"><h2>شركة زهرة أسوان للشحن والتخليص الجمركي</h2><p>سستم المنفستوهات المربوط - منفصل عن الحسابات<br>فيصل - المطبعة - جوار أسواق العثيم | 01156556777 / 01020284202</p><div id="syncStatus" class="sync sync-off">🔴 جاري الربط...</div></div>
+<div id="loginPage" class="card" style="max-width:400px;margin:20px auto;text-align:center">
+<h3>سستم المنفستوهات المربوط</h3><p style="font-size:12px;color:#666">الموظف يكتب - الكل يشوف فوراً</p>
+<label style="text-align:right">الوظيفة</label>
+<select id="role"><option value="المدير العام">المدير العام</option><option value="المدير المالي">المدير المالي</option><option value="موظف منفستو 1">موظف منفستو 1</option><option value="موظف منفستو 2">موظف منفستو 2</option><option value="موظف منفستو 3">موظف منفستو 3</option></select>
+<label style="text-align:right">كلمة السر</label><input id="pass" type="password" placeholder="عام 1234 - مالي 5555 - 1:1111 - 2:2222 - 3:3333">
+<button class="btn btn-blue" onclick="login()">دخول</button></div>
+<div id="mainPage" class="hidden">
+<div class="card">
+<div style="text-align:center"><span class="badge" id="showRole"></span> <span class="badge" id="countBadge">0 منفستو</span></div>
+<label>🔍 بحث - رقم المنفستو أو اسم العميل أو أي كلمة</label><input id="search" oninput="render()" placeholder="اكتب رقم المنفستو أو اسم العميل...">
+<button class="btn btn-orange" onclick="printAll()">🖨️ طباعة كل المنفستوهات</button>
+</div>
+<div class="card">
+<h3 style="margin:0">➕ منفستو جديد - يظهر للكل فوراً</h3>
+<label>رقم المنفستو *</label><input id="manifestNo" type="number" placeholder="مثال: 120">
+<label>التاريخ</label><input id="manifestDate" type="date">
+<label>اسم العميل *</label><input id="clientName" placeholder="اسم العميل...">
+<label>رقم التليفون</label><input id="phone" placeholder="01xxxxxxxxx">
+<label>من - إلى</label><div class="row"><input id="fromPlace" value="أسوان"><input id="toPlace" value="القاهرة"></div>
+<label>البيان / نوع البضاعة</label><textarea id="desc" rows="2" placeholder="اكتب البضاعة..."></textarea>
+<h4 style="margin:15px 0 5px">📦 الأصناف</h4>
+<div class="row"><div><label>الصنف</label><input id="itemName" placeholder="مثال: كرتونة"></div><div><label>العدد</label><input id="itemQty" type="number" value="1"></div><div><label>السعر</label><input id="itemPrice" type="number" placeholder="0"></div></div>
+<button class="btn btn-blue" onclick="addItem()">➕ أضف صنف</button>
+<div id="itemsList" style="margin-top:10px"></div>
+<label>الإجمالي</label><input id="totalAmount" type="number" readonly style="background:#f0fdf4;font-weight:800;font-size:18px">
+<label>ملاحظات</label><textarea id="notes" rows="1" placeholder="أي ملاحظات..."></textarea>
+<button class="btn btn-green" id="saveBtn" onclick="save()">💾 حفظ المنفستو - يظهر للكل فوراً</button>
+</div>
+<div class="card"><h3 style="margin:0">📋 المنفستوهات - مربوطة</h3><div id="list"></div></div>
+<div class="footer"><b>شركة زهرة أسوان للشحن والتخليص الجمركي</b><br>فيصل - المطبعة - جوار أسواق العثيم<br>📞 01156556777 / 01020284202</div>
+<div class="card" style="text-align:center"><button class="btn btn-red" onclick="logout()">خروج</button></div>
+</div>
+<div id="printArea" class="hidden"></div>
+<script>
+// ===== الربط الحقيقي - مشروع zahrt-aswan =====
+const firebaseConfig = {
+  apiKey: "AIzaSyC-SNdWBe4RMM5GOyq_mEDAqAbTMpLeOog",
+  authDomain: "zahrt-aswan.firebaseapp.com",
+  databaseURL: "https://zahrt-aswan-default-rtdb.firebaseio.com",
+  projectId: "zahrt-aswan",
+  storageBucket: "zahrt-aswan.firebasestorage.app",
+  messagingSenderId: "968175797450",
+  appId: "1:968175797450:web:3638865d90ddbe9b846033",
+  measurementId: "G-ND9D8P2VKB"
+};
+let db=null, firebaseReady=false;
+try{
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+  firebaseReady=true;
+  document.getElementById('syncStatus').innerText='🟢 مربوط - أي منفستو يظهر للكل فوراً';
+  document.getElementById('syncStatus').className='sync sync-on';
+  db.ref('zahra_manifests').on('value', snap=>{
+    let val=snap.val();
+    data=val?Object.values(val):[];
+    localStorage.setItem('zahra_manifests_final',JSON.stringify(data));
+    if(!document.getElementById('mainPage').classList.contains('hidden')) render();
+  });
+}catch(e){ document.getElementById('syncStatus').innerText='🟡 خطأ في الربط'; }
+let data=JSON.parse(localStorage.getItem('zahra_manifests_final')||'[]');
+let editId=null, role='', currentItems=[];
+let passwords={'المدير العام':'1234','المدير المالي':'5555','موظف منفستو 1':'1111','موظف منفستو 2':'2222','موظف منفستو 3':'3333'};
+function login(){let r=document.getElementById('role').value;let p=document.getElementById('pass').value;if(p!==passwords[r]){alert('كلمة السر غلط');return;}role=r;document.getElementById('loginPage').classList.add('hidden');document.getElementById('mainPage').classList.remove('hidden');document.getElementById('showRole').innerText='👤 '+role;document.getElementById('manifestDate').value=new Date().toISOString().slice(0,10);render();}
+function logout(){location.reload();}
+function syncToCloud(){ localStorage.setItem('zahra_manifests_final',JSON.stringify(data)); if(!firebaseReady) return; let obj={}; data.forEach(d=>{ obj[d.id]=d; }); db.ref('zahra_manifests').set(obj); }
+function addItem(){let n=document.getElementById('itemName').value.trim();let q=parseFloat(document.getElementById('itemQty').value)||1;let pr=parseFloat(document.getElementById('itemPrice').value)||0;if(!n){alert('اكتب الصنف');return;}currentItems.push({name:n,qty:q,price:pr,total:q*pr});document.getElementById('itemName').value='';document.getElementById('itemPrice').value='';renderItems();}
+function renderItems(){let t=currentItems.reduce((s,i)=>s+i.total,0);document.getElementById('totalAmount').value=t;let h='';currentItems.forEach((it,i)=>{h+=`<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee"><span>${it.name} × ${it.qty}</span><b>${it.total.toLocaleString()}</b> <button onclick="currentItems.splice(${i},1);renderItems()" style="color:red;border:none;background:none">✕</button></div>`});document.getElementById('itemsList').innerHTML=h||'<p style="color:#888;font-size:12px">لسه مفيش أصناف</p>';}
+function save(){let no=document.getElementById('manifestNo').value.trim();let client=document.getElementById('clientName').value.trim();if(!no||!client){alert('اكتب رقم المنفستو واسم العميل');return;}let total=currentItems.reduce((s,i)=>s+i.total,0);let obj={id:editId||Date.now(),manifestNo:no,manifestDate:document.getElementById('manifestDate').value||new Date().toISOString().slice(0,10),clientName:client,phone:document.getElementById('phone').value.trim(),fromPlace:document.getElementById('fromPlace').value,toPlace:document.getElementById('toPlace').value,desc:document.getElementById('desc').value.trim(),items:currentItems,total:total,notes:document.getElementById('notes').value.trim(),date:new Date().toLocaleString('ar-EG'),by:role};if(editId){data=data.map(d=>d.id===editId?obj:d);editId=null;}else{data.unshift(obj);}syncToCloud();render();alert('تم حفظ المنفستو ✅ وظهر عند الكل فوراً');document.getElementById('manifestNo').value='';document.getElementById('clientName').value='';document.getElementById('phone').value='';document.getElementById('desc').value='';document.getElementById('notes').value='';currentItems=[];renderItems();}
+function render(){let q=(document.getElementById('search').value||'').toLowerCase();let filtered=data.filter(d=>{let txt=(d.manifestNo+' '+d.clientName+' '+d.phone+' '+d.desc).toLowerCase();return txt.includes(q);});document.getElementById('countBadge').innerText=filtered.length+' منفستو';let html='';if(!filtered.length)html='<p style="text-align:center;color:#888;padding:20px">لا توجد منفستوهات - الموظف لسه مكتبش حاجة</p>';filtered.forEach((d,i)=>{let itemsHtml=(d.items||[]).map(it=>`${it.name} × ${it.qty} = ${it.total.toLocaleString()}`).join(' | ');html+=`<div class="item"><span class="badge">منفستو #${d.manifestNo}</span> <span class="badge badge-green">${(d.total||0).toLocaleString()} جنيه</span><br><b>👤 ${d.clientName}</b><small>📞 ${d.phone||'-'} | 📍 ${d.fromPlace} ← ${d.toPlace}</small><small>📝 ${d.desc||'-'}</small><small>📦 ${itemsHtml||'-'}</small><small>📅 ${d.manifestDate} | ${d.date} | بواسطة: ${d.by}</small><div class="actions"><button onclick="printOne(${d.id})">🖨️ طباعة</button><button onclick="editOne(${d.id})">✏️ تعديل</button><button onclick="delOne(${d.id})" style="color:red">🗑️ حذف</button></div></div>`});document.getElementById('list').innerHTML=html;}
+function editOne(id){let d=data.find(x=>x.id===id);editId=id;document.getElementById('manifestNo').value=d.manifestNo;document.getElementById('manifestDate').value=d.manifestDate;document.getElementById('clientName').value=d.clientName;document.getElementById('phone').value=d.phone;document.getElementById('fromPlace').value=d.fromPlace;document.getElementById('toPlace').value=d.toPlace;document.getElementById('desc').value=d.desc;document.getElementById('notes').value=d.notes;currentItems=d.items||[];renderItems();window.scrollTo({top:0,behavior:'smooth'});}
+function delOne(id){if(!confirm('تحذف المنفستو؟'))return;data=data.filter(d=>d.id!==id);syncToCloud();render();}
+function printOne(id){let d=data.find(x=>x.id===id);showPrint(buildPrint([d],'منفستو رقم '+d.manifestNo));}
+function printAll(){showPrint(buildPrint(data,'كل المنفستوهات - '+data.length));}
+function buildPrint(list,title){let rows=list.map(d=>{let it=(d.items||[]).map(x=>x.name+' × '+x.qty).join(', ');return `<tr><td>${d.manifestNo}</td><td>${d.manifestDate}</td><td>${d.clientName}</td><td>${d.phone||''}</td><td>${d.fromPlace} - ${d.toPlace}</td><td>${it}</td><td>${(d.total||0).toLocaleString()}</td></tr>`}).join('');return `<div style="padding:15px;font-family:Tahoma;direction:rtl"><div style="text-align:center"><h2>شركة زهرة أسوان</h2><p>فيصل - المطبعة - جوار أسواق العثيم | 01156556777 / 01020284202</p><h3>${title}</h3></div><table border="1" style="width:100%;border-collapse:collapse;font-size:12px" cellpadding="6"><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>التليفون</th><th>المسار</th><th>الأصناف</th><th>الإجمالي</th></tr>${rows}</table></div>`;}
+function showPrint(html){let el=document.getElementById('printArea');el.innerHTML=html;el.classList.remove('hidden');document.getElementById('mainPage').classList.add('hidden');setTimeout(()=>{window.print();setTimeout(()=>{el.classList.add('hidden');document.getElementById('mainPage').classList.remove('hidden');},500);},300);}
+renderItems();render();
+</script>
+</body>
+</html>
